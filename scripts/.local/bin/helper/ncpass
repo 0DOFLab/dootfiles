@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# ~/.local/bin/ncpass
+set -euo pipefail
+
+NC_URL="${NEXTCLOUD_URL:?Set NEXTCLOUD_URL}"
+NC_USER="${NEXTCLOUD_USER:?Set NEXTCLOUD_USER}"
+NC_TOKEN="${NEXTCLOUD_TOKEN:?Set NEXTCLOUD_TOKEN}"
+
+API="$NC_URL/index.php/apps/passwords/api/1.0"
+
+auth() {
+   curl -sf -u "$NC_USER:$NC_TOKEN" -H "Content-Type: application/json" "$@"
+}
+
+# Open a session and get the token
+open_session() {
+   local request
+   request=$(auth "$API/session/request")
+   local challenge=""
+   if echo "$request" | jq -e '.challenge' &>/dev/null; then
+      challenge=$(echo "$request" | jq -c '.challenge')
+   fi
+   local body
+   if [ -n "$challenge" ]; then
+      body=$(jq -n --argjson c "$challenge" '{challenge: $c}')
+   else
+      body='{}'
+   fi
+   local response
+   response=$(auth -X POST -d "$body" "$API/session/open")
+   echo "$response" | jq -r '.token'
+}
+
+cmd="${1:-list}"
+shift || true
+
+case "$cmd" in
+   list)
+      session=$(open_session)
+      auth -H "X-Api-Session: $session" -X POST "$API/password/list" \
+         | jq -r '.[].label'
+      ;;
+   get)
+      label="$1"
+      session=$(open_session)
+      auth -H "X-Api-Session: $session" -X POST \
+         -d "$(jq -n --arg l "$label" '{label: $l}')" \
+         "$API/password/list" \
+         | jq -r '.[0].password // empty' | tee /dev/tty | xclip -selection clipboard
+      ;;
+   set)
+      label="$1"; user="${2:-}"; pass="${3:-}"
+      session=$(open_session)
+      auth -H "X-Api-Session: $session" -X POST \
+         -d "$(jq -n --arg l "$label" --arg u "$user" --arg p "$pass" \
+         '{label: $l, username: $u, password: $p}')" \
+         "$API/password"
+      ;;
+   delete)
+      label="$1"
+      session=$(open_session)
+      # Find ID first
+      id=$(auth -H "X-Api-Session: $session" -X POST \
+         -d "$(jq -n --arg l "$label" '{label: $l}')" \
+         "$API/password/list" | jq -r '.[0].id // empty')
+      [ -n "$id" ] && auth -H "X-Api-Session: $session" -X DELETE "$API/password/$id"
+      ;;
+   generate)
+      label="$1"; user="${2:-}"
+      pass=$(tr -dc 'A-Za-z0-9!@#$%' </dev/urandom | head -c 20)
+      session=$(open_session)
+      auth -H "X-Api-Session: $session" -X POST \
+         -d "$(jq -n --arg l "$label" --arg u "$user" --arg p "$pass" \
+         '{label: $l, username: $u, password: $p}')" \
+         "$API/password" > /dev/null
+      echo "$pass"
+      ;;
+   *)
+      echo "Usage: ncpass {list|get|set|delete|generate} [args...]" >&2
+      exit 1
+      ;;
+esac
+
