@@ -135,6 +135,7 @@ vim.opt.swapfile = false
 
 -- Save undo history
 vim.opt.undofile = true
+vim.opt.undodir = vim.fn.expand("~/.cache/nvim/undodir") -- Undo directory
 
 -- ------------------------------------------------------------------------------
 -- => Text, tab and indent related

@@ -96,8 +96,10 @@ vim.opt_local.softtabstop = 4
 vim.opt_local.shiftwidth = 4
 
 -- Code folding
-vim.opt_local.foldmethod = "indent"
-vim.opt_local.foldlevel = 99
+vim.opt.foldmethod = "expr" -- Use expression for folding
+vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()" -- Use treesitter for folding
+vim.opt.foldlevel = 99 -- Start with all folds open
+
 
 -- Configure 'black'
 vim.opt_local.formatprg = "black - -q 2>/dev/null"
