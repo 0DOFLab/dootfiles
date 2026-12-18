@@ -1,0 +1,2 @@
+#!/usr/bin/env sh
+xdotool type $(grep -hEv '^#|^$' ~/.local/bin/misc/bookmarks ~/.local/share/bookmarks/local | dmenu -l 50 | cut -d' ' -f1)

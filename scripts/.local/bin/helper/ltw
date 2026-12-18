@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+
+import sys
+import json
+import ast
+import subprocess
+from pathlib import Path
+from datetime import datetime
+
+CHARGE_CODES_FILE = Path.home() / ".local/share/bookmarks/charge-codes"
+
+
+# --- Mode: Summary (Today/Yesterday) ---
+
+def show_summary(time_range):
+    try:
+        result = subprocess.run(
+            ["timew", "export", time_range],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+    except subprocess.CalledProcessError as e:
+        print(f"Error running timew: {e.stderr}")
+        sys.exit(1)
+    except FileNotFoundError:
+        print("Error: timew not found.")
+        sys.exit(1)
+
+    input_data = result.stdout
+
+    if not input_data.strip():
+        print("Error: No data received from timew export.")
+        return
+
+    try:
+        data = json.loads(input_data)
+    except json.JSONDecodeError as e:
+        print(f"Error parsing JSON: {e}")
+        print(f"Raw data: {input_data[:200]}")
+        sys.exit(1)
+
+    total_hours = 0.0
+    tag_hours = {}
+
+    for record in data:
+        start_str = record.get("start", "")
+        end_str = record.get("end", "")
+        tags = record.get("tags", [])
+
+        if not start_str or not end_str:
+            continue
+
+        try:
+            fmt = "%Y%m%dT%H%M%S"
+
+            start = datetime.strptime(start_str.replace("Z", ""), fmt)
+            end = datetime.strptime(end_str.replace("Z", ""), fmt)
+
+            duration_seconds = (end - start).total_seconds()
+            duration_hours = duration_seconds / 3600.0
+
+            total_hours += duration_hours
+
+            # Preserve original tag handling
+            if len(tags) >= 2:
+                tag_key = tags
+            elif len(tags) == 1:
+                tag_key = tags
+            else:
+                tag_key = "untagged"
+
+            if not isinstance(tag_key, str):
+                tag_key = str(tag_key)
+
+            tag_hours[tag_key] = (
+                tag_hours.get(tag_key, 0.0) + duration_hours
+            )
+
+        except ValueError:
+            continue
+
+    print(f"Total: {total_hours:.1f}h")
+    print("-" * 40)
+
+    for tag, hours in sorted(
+        tag_hours.items(),
+        key=lambda x: x[1],
+        reverse=True
+    ):
+        try:
+            tag = ast.literal_eval(tag)
+            print(f"{tag[0]} [{tag[1]}]: {hours:.1f}h")
+        except (ValueError, SyntaxError, TypeError, IndexError):
+            print(f"{tag}: {hours:.1f}h")
+
+
+# --- Mode: Start Task (Default) ---
+
+def start_task():
+    if not CHARGE_CODES_FILE.is_file():
+        print(f"Error: Charge codes file not found at {CHARGE_CODES_FILE}")
+        sys.exit(1)
+
+    try:
+        with CHARGE_CODES_FILE.open() as f:
+            codes = [
+                line.strip()
+                for line in f
+                if line.strip() and not line.startswith("#")
+            ]
+
+        result = subprocess.run(
+            ["fzf", "--no-bold", "--border", "--layout=reverse"],
+            input="\n".join(codes),
+            capture_output=True,
+            text=True
+        )
+
+    except FileNotFoundError as e:
+        print(f"Error: Required command not found: {e.filename}")
+        sys.exit(1)
+
+    code = result.stdout.strip()
+
+    if not code:
+        return
+
+    task_code = code.split("#", 1)[0].strip()
+
+    if not task_code:
+        print("Error: Could not extract task code.")
+        sys.exit(1)
+
+    command = f"timew start {task_code}"
+
+    try:
+        subprocess.run(
+            ["xclip", "-selection", "clipboard"],
+            input=command,
+            text=True,
+            check=True
+        )
+
+        clipboard = subprocess.run(
+            ["xclip", "-o", "-selection", "clipboard"],
+            capture_output=True,
+            text=True,
+            check=True
+        ).stdout
+
+        subprocess.run(
+            ["xdotool", "type", clipboard],
+            check=True
+        )
+
+    except FileNotFoundError as e:
+        print(f"Error: Required command not found: {e.filename}")
+        sys.exit(1)
+    except subprocess.CalledProcessError as e:
+        print(f"Error executing command: {e}")
+        sys.exit(1)
+
+# --- Mode: Stop Task ---
+
+def stop_task():
+    try:
+        subprocess.run(
+            ["timew", "stop"],
+            check=True
+        )
+    except FileNotFoundError:
+        print("Error: timew not found.")
+        sys.exit(1)
+    except subprocess.CalledProcessError as e:
+        print(f"Error stopping Timewarrior: {e}")
+        sys.exit(1)
+
+# --- Main ---
+
+def main():
+    if len(sys.argv) > 1:
+        command = sys.argv[1]
+
+        if command in ("today", "yesterday"):
+            show_summary(command)
+        elif command == "stop":
+            stop_task()
+            show_summary("today")
+        else:
+            print(f"Unknown command: {command}")
+            print("Usage: timew-helper.py [today|yesterday|stop]")
+            sys.exit(1)
+    else:
+        start_task()
+
+if __name__ == "__main__":
+    main()
+

@@ -9,6 +9,23 @@
 #===============================================#
 
 #===============================================================================#
+# TMUXIFY THE SESSION
+#===============================================================================#
+# if command -v tmux &> /dev/null && [ -z "$TMUX" ]; then
+#    # Unique session name per terminal (e.g. tty-12345)
+#    _tmux_session="tty-$$"
+#
+#    # Create a detached session so the shell isn't blocked
+#    tmux new-session -d -s "$_tmux_session"
+#
+#    # When this shell exits (window closed), kill the session
+#    trap 'tmux kill-session -t "$_tmux_session"' EXIT
+#
+#    # Attach to the session (this blocks until you detach or close the window)
+#    tmux attach-session -t "$_tmux_session"
+# fi
+
+#===============================================================================#
 # ZSH CONFIGURATION
 #===============================================================================#
 setopt autocd                                                                   # Auto CD
@@ -24,7 +41,7 @@ setopt inc_append_history
 #===============================================================================#
 # FILES TO SOURCE
 #===============================================================================#
-[ -e "$HOME/.config/zsh/aliasrc" ]           && source "$HOME/.config/zsh/aliasrc"
+[ -e "$HOME/.config/zsh/aliasrc" ] && source "$HOME/.config/zsh/aliasrc"
 
 #===============================================================================#
 # Prompt
@@ -50,7 +67,7 @@ zstyle ':completion:*' menu select
 zmodload zsh/complist
 fpath=(~/.config/zsh/zfunc $fpath)
 compinit
-_comp_options+=(globdots)		# Include hidden files.
+_comp_options+=(globdots) # Include hidden files.
 
 #===============================================================================#
 # FUNCTIONS
@@ -70,6 +87,16 @@ cdh()
 # Run `ls` after every cd
 chpwd() { ls -l --color=auto }
 
+##------------------------------------------------------------------------------
+# Fix the delete key
+fixdel() {
+   if [[ -n "${terminfo[kdch1]}" ]]; then
+      bindkey "${terminfo[kdch1]}" delete-char
+   else
+      bindkey "^[[3~" delete-char
+   fi
+}
+
 #===============================================================================#
 # PALEOFETCH
 #===============================================================================#
@@ -79,6 +106,8 @@ chpwd() { ls -l --color=auto }
 # PLUGGINS
 # - Should be Last
 #===============================================================================#
+
+fixdel
 
 autoload -Uz zmv
 

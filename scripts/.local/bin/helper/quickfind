@@ -1,6 +1,5 @@
-#!/bin/bash
+#!/bin/sh
 
 # Determine where to start search from
-DIR=$(dm-or-fzf "Project: " "$(find "${HOME}" -maxdepth 5 -type d -not -path '*.*')" )
-
+DIR=$(find "${HOME}" -maxdepth 5 -type d -not -path '*/.*' | fzf)
 [ -n "${DIR}" ] && echo "${DIR}" || exit 1

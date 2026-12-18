@@ -44,9 +44,10 @@ case "$cmd" in
       label="$1"
       session=$(open_session)
       auth -H "X-Api-Session: $session" -X POST \
-         -d "$(jq -n --arg l "$label" '{label: $l}')" \
          "$API/password/list" \
-         | jq -r '.[0].password // empty' | tee /dev/tty | xclip -selection clipboard
+         | jq -r --arg l "$label" '.[] | select(.label == $l) | .password' \
+         | xclip -selection clipboard
+         # | tee /dev/tty | xclip -selection clipboard
       ;;
    set)
       label="$1"; user="${2:-}"; pass="${3:-}"
@@ -59,10 +60,9 @@ case "$cmd" in
    delete)
       label="$1"
       session=$(open_session)
-      # Find ID first
       id=$(auth -H "X-Api-Session: $session" -X POST \
-         -d "$(jq -n --arg l "$label" '{label: $l}')" \
-         "$API/password/list" | jq -r '.[0].id // empty')
+         "$API/password/list" \
+         | jq -r --arg l "$label" '.[] | select(.label == $l) | .id')
       [ -n "$id" ] && auth -H "X-Api-Session: $session" -X DELETE "$API/password/$id"
       ;;
    generate)

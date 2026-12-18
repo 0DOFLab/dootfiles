@@ -1,2 +1,4 @@
 #!/bin/sh
-import /tmp/$(date +%F_%H%M%S_%N).png
+output=$(date +%F_%H%M%S_%N)
+import "/tmp/${output}.png"
+xclip -sel clip "/tmp/${output}.png"

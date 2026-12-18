@@ -29,9 +29,8 @@ ProgFileType = {
    -- Configuration and Serialization
    'toml', 'yaml', 'json',
    -- Interpreted Languages
-   'vim', 'lua',
+   'vim', 'lua', 'sh', 'zsh',
    'java', 'python',
-   
    -- HTML
    'css','html','javascript','xml'
 }

@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+selection=$(ncpass list | dmenu -l 50 -p "Account:")
+
+[ -n "$selection" ] && ncpass get "$selection" && xdotool type $(xclip -o -selection clipboard)

@@ -15,6 +15,7 @@ alias ml="matlab -nodesktop"
 alias nb="newsboat"
 alias pm="pulsemixer"
 alias qf="cd \$(quickfind)"
+alias qf='DIR=$(quickfind) && [ -n $DIR ] && cd "$DIR"'
 alias s="ncspot"
 alias sp="source $HOME/.profile"
 alias sz="source $HOME/.config/zsh/.zshrc"

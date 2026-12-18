@@ -11,8 +11,7 @@ background_d=(
 for dir in $(shuf -e "${background_d[@]}")
 do
         # If the directory exists
-        if [ -d "$dir" ]
-        then
+        if [ -d "$dir" ] && [ -n "$(ls -A -- "$dir")" ]; then
                 image=$(find ${dir} -type f \( -name "*.png" -o -name "*.jpg" \) | shuf -n 1)
                 echo "Setting ${image}..."
                 xwallpaper --no-randr --zoom "${image}"

@@ -18,6 +18,7 @@ return {
       vim.keymap.set('n', '<leader>fg', tel.live_grep, {})
       vim.keymap.set('n', '<leader>fb', tel.buffers, {})
       vim.keymap.set('n', '<leader>fh', tel.help_tags, {})
+      vim.keymap.set('n', '<leader>gc', tel.git_branches, {})
 
       require('telescope').setup {
          pickers = {
