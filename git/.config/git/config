@@ -6,8 +6,6 @@
 [user]
         name = Alexander Brown
         email = alex.brown7711@gmail.com
-[includeIf "gitdir:~/code/work/"]
-        path = ~/.config/git/work.config
 [core]
         editor   = nvim
         whitespace = error # Complain if trying to commit only white space
@@ -17,7 +15,12 @@
         addEmptyPathspec = false
         pushNonFastForward = false
         statusHints = false
-[pager]
+
+################################################################################
+# Work
+################################################################################
+[includeIf "gitdir:~/*/work/"]
+        path = ~/.config/git/work.config
 
 ################################################################################
 # Color
@@ -44,11 +47,6 @@
         lg1 = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(bold yellow)%d%C(reset)' --all
         lg2 = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold cyan)%aD%C(reset) %C(bold green)(%ar)%C(reset)%C(bold yellow)%d%C(reset)%n''          %C(white)%s%C(reset) %C(dim white)- %an%C(reset)' --all
         lg = !"git lg1"
-
-[url "git@github.com:alexb7711/"]
-        insteadOf = "ab:"
-[url "git@github.com:"]
-        insteadOf = "gh:"
 
 ################################################################################
 # Push/Pull/Diff/Status/Log/Branch/Tag
@@ -98,4 +96,11 @@
         keepBackup = false
         trustExitCode = true
 [difftool "nvimdiff"]
-	cmd = "nvim -d \"$LOCAL\" \"$REMOTE\""
+        cmd = "nvim -d \"$LOCAL\" \"$REMOTE\""
+
+################################################################################
+# Gitea Config
+################################################################################
+
+[include]
+        path = ~/.config/gitea-cli/gt-config

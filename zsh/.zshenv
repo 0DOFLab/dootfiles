@@ -4,13 +4,14 @@
 [ -d "$HOME/.local/bin" ] && \
         SCRIPT_DIR=$(find -L $HOME/.local/bin -name ".git" -prune -o -type d -print) && \
         export PATH="$PATH:${SCRIPT_DIR//$'\n'/:}" 
+[ -d "$HOME/.local/share/cargo/bin" ] && PATH=$PATH:$HOME/.local/share/cargo/bin
 PATH=$PATH:$HOME/.local/bin
 
 # Work stuff
 [ -e "$HOME/.config/zsh/work_cfg" ] && source "$HOME/.config/zsh/work_cfg"
 
 # Default Programs
-export BROWSER="brave-browser"
+export BROWSER="brave"
 export EDITOR="nvim"
 export LANG="en_US.UTF-8"
 export PDF_READER="zathura"
