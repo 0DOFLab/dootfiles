@@ -1,0 +1,604 @@
+#!/usr/bin/env python3
+"""Update Twitch and YouTube Live metadata from one configuration file."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import re
+import sys
+import tomllib
+import webbrowser
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
+
+import requests
+
+CONFIG_DIR = Path.home() / ".config" / "stream-info"
+CONFIG_PATH = CONFIG_DIR / "config.toml"
+YOUTUBE_TOKEN_PATH = CONFIG_DIR / "yt_token.json"
+YOUTUBE_CLIENT_PATH = CONFIG_DIR / "client_secret.json"
+
+TWITCH_API = "https://api.twitch.tv/helix"
+YOUTUBE_API_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
+REQUEST_TIMEOUT = (5, 20)
+LOG = logging.getLogger("stream-info")
+
+
+class StreamInfoError(Exception):
+    """An actionable configuration, authentication, or API error."""
+
+
+# Configuration ----------------------------------------------------------------
+
+def load_config() -> dict[str, Any]:
+    try:
+        with CONFIG_PATH.open("rb") as file:
+            config = tomllib.load(file)
+    except FileNotFoundError as exc:
+        raise StreamInfoError(f"Configuration not found: {CONFIG_PATH}") from exc
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise StreamInfoError(f"Cannot read config: {exc}") from exc
+
+    for section in ("twitch", "youtube"):
+        if section in config and not isinstance(config[section], dict):
+            raise StreamInfoError(f"[{section}] must be a TOML table.")
+    return config
+
+
+def _toml_string(value: str) -> str:
+    # JSON basic-string escaping is compatible with TOML basic strings.
+    return json.dumps(value, ensure_ascii=False)
+
+
+def save_config(config: dict[str, Any]) -> None:
+    """Write the simple tables used by this application as valid TOML."""
+    lines: list[str] = []
+    for section, values in config.items():
+        if not isinstance(values, dict):
+            continue
+        lines.append(f"[{section}]")
+        for key, value in values.items():
+            if isinstance(value, str):
+                rendered = _toml_string(value)
+            elif isinstance(value, bool):
+                rendered = "true" if value else "false"
+            elif isinstance(value, int):
+                rendered = str(value)
+            elif isinstance(value, float):
+                rendered = repr(value)
+            elif isinstance(value, list) and all(isinstance(item, str) for item in value):
+                rendered = "[" + ", ".join(_toml_string(item) for item in value) + "]"
+            else:
+                raise StreamInfoError(
+                    f"Cannot save unsupported config value: {section}.{key}"
+                )
+            lines.append(f"{key} = {rendered}")
+        lines.append("")
+
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        CONFIG_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        CONFIG_PATH.chmod(0o600)
+        CONFIG_DIR.chmod(0o700)
+    except OSError as exc:
+        raise StreamInfoError(f"Cannot save config: {exc}") from exc
+
+
+def required_string(section: dict[str, Any], key: str) -> str:
+    value = section.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise StreamInfoError(f"Missing or invalid config value: {key}")
+    return value.strip()
+
+
+# HTTP --------------------------------------------------------------------------
+
+def make_session(token: str, headers: dict[str, str] | None = None) -> requests.Session:
+    session = requests.Session()
+    session.headers["Authorization"] = f"Bearer {token}"
+    if headers:
+        session.headers.update(headers)
+    return session
+
+
+def request_json(
+    session: requests.Session,
+    method: str,
+    url: str,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    try:
+        response = session.request(
+            method, url, timeout=REQUEST_TIMEOUT, **kwargs
+        )
+        response.raise_for_status()
+    except requests.Timeout as exc:
+        raise StreamInfoError(f"Request timed out: {url}") from exc
+    except requests.ConnectionError as exc:
+        raise StreamInfoError(f"Connection failed: {url}") from exc
+    except requests.HTTPError as exc:
+        response = exc.response
+        status = response.status_code if response is not None else "unknown"
+        detail = response.text[:1000] if response is not None else str(exc)
+        raise StreamInfoError(f"HTTP {status}: {detail}") from exc
+    except requests.RequestException as exc:
+        raise StreamInfoError(f"Request failed: {exc}") from exc
+
+    if not response.content:
+        return {}
+    try:
+        payload = response.json()
+    except requests.exceptions.JSONDecodeError as exc:
+        raise StreamInfoError(f"Invalid JSON response from {url}") from exc
+    if not isinstance(payload, dict):
+        raise StreamInfoError(f"Unexpected API response from {url}")
+    return payload
+
+
+# OAuth setup -------------------------------------------------------------------
+
+def setup_twitch(config: dict[str, Any]) -> dict[str, Any]:
+    """Obtain a Twitch user token using the browser-based implicit flow."""
+    twitch = config.setdefault("twitch", {})
+    if not twitch.get("client_id"):
+        print("\nTwitch setup: register an app at https://dev.twitch.tv/console/apps")
+        print("Register this redirect URL exactly: http://localhost:8080/callback")
+        twitch["client_id"] = input("Twitch Client ID: ").strip()
+    if not twitch.get("client_id"):
+        raise StreamInfoError("Twitch Client ID cannot be empty.")
+
+    if not twitch.get("username"):
+        twitch["username"] = input("Twitch channel username: ").strip()
+    if not twitch.get("username"):
+        raise StreamInfoError("Twitch username cannot be empty.")
+
+    if twitch.get("access_token"):
+        print("Twitch access token already exists; leaving it unchanged.")
+        return config
+
+    params = {
+        "client_id": twitch["client_id"],
+        "redirect_uri": "http://localhost:8080/callback",
+        "response_type": "token",
+        "scope": "channel:manage:broadcast",
+    }
+    auth_url = "https://id.twitch.tv/oauth2/authorize?" + urlencode(params)
+    print("\nAuthorize Twitch in your browser. After redirect, copy the full URL")
+    print("from the address bar (even if the localhost page does not load):\n")
+    print(auth_url, "\n")
+    try:
+        webbrowser.open(auth_url)
+    except Exception:
+        LOG.debug("Could not open a browser automatically.")
+
+    callback_url = input("Paste the full redirected URL: ").strip()
+    match = re.search(r"access_token=([^&\s]+)", callback_url)
+    if not match:
+        raise StreamInfoError(
+            "Could not find access_token in that URL. Copy the full URL "
+            "from the browser address bar."
+        )
+    twitch["access_token"] = match.group(1)
+    return config
+
+
+def setup_youtube(config: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from google.auth.transport.requests import Request
+        from google.oauth2.credentials import Credentials
+        from google_auth_oauthlib.flow import InstalledAppFlow
+    except ImportError as exc:
+        raise StreamInfoError(
+            "YouTube setup needs google-auth, google-auth-oauthlib, and "
+            "google-api-python-client. Install them with pip."
+        ) from exc
+
+    if YOUTUBE_TOKEN_PATH.exists():
+        try:
+            credentials = Credentials.from_authorized_user_file(
+                str(YOUTUBE_TOKEN_PATH), [YOUTUBE_API_SCOPE]
+            )
+            if credentials.valid or (
+                credentials.expired and credentials.refresh_token
+            ):
+                if credentials.expired:
+                    credentials.refresh(Request())
+                    YOUTUBE_TOKEN_PATH.write_text(credentials.to_json(), encoding="utf-8")
+                    YOUTUBE_TOKEN_PATH.chmod(0o600)
+                print("YouTube credentials already exist; leaving them in place.")
+                config.setdefault("youtube", {})
+                return config
+        except Exception as exc:
+            LOG.warning("Existing YouTube token could not be reused: %s", exc)
+
+    if not YOUTUBE_CLIENT_PATH.exists():
+        print("\nYouTube setup:")
+        print("1. Enable YouTube Data API v3 in Google Cloud Console.")
+        print("2. Create an OAuth client ID for a Desktop app and download its JSON.")
+        source = input(f"Path to downloaded client JSON [{YOUTUBE_CLIENT_PATH}]: ").strip()
+        source_path = Path(source).expanduser() if source else YOUTUBE_CLIENT_PATH
+        if not source_path.is_file():
+            raise StreamInfoError(f"OAuth client file not found: {source_path}")
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        if source_path.resolve() != YOUTUBE_CLIENT_PATH.resolve():
+            YOUTUBE_CLIENT_PATH.write_bytes(source_path.read_bytes())
+        YOUTUBE_CLIENT_PATH.chmod(0o600)
+
+    try:
+        flow = InstalledAppFlow.from_client_secrets_file(
+            str(YOUTUBE_CLIENT_PATH), [YOUTUBE_API_SCOPE]
+        )
+        credentials = flow.run_local_server(port=0, open_browser=True)
+    except Exception as exc:
+        raise StreamInfoError(f"YouTube OAuth setup failed: {exc}") from exc
+
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    YOUTUBE_TOKEN_PATH.write_text(credentials.to_json(), encoding="utf-8")
+    YOUTUBE_TOKEN_PATH.chmod(0o600)
+    config.setdefault("youtube", {})
+    print(f"YouTube credentials saved to {YOUTUBE_TOKEN_PATH}")
+    return config
+
+
+def cmd_setup() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    config = load_config() if CONFIG_PATH.exists() else {}
+    try:
+        config = setup_twitch(config)
+        config = setup_youtube(config)
+        save_config(config)
+        print(f"\nConfiguration saved to {CONFIG_PATH}")
+        print('Example: stream-info --title "My Stream" --game "Just Chatting"')
+        return 0
+    except (StreamInfoError, EOFError, KeyboardInterrupt) as exc:
+        if isinstance(exc, KeyboardInterrupt):
+            LOG.error("Setup cancelled.")
+        elif isinstance(exc, EOFError):
+            LOG.error("Setup cancelled: no input received.")
+        else:
+            LOG.error("%s", exc)
+        return 1
+
+
+# Twitch ------------------------------------------------------------------------
+
+class Twitch:
+    def __init__(self, config: dict[str, Any]):
+        self.username = required_string(config, "username")
+        client_id = required_string(config, "client_id")
+        token = required_string(config, "access_token")
+        self.session = make_session(token, {"Client-Id": client_id})
+
+    def broadcaster_id(self) -> str:
+        users = request_json(
+            self.session, "GET", f"{TWITCH_API}/users",
+            params={"login": self.username},
+        ).get("data", [])
+        if not users:
+            raise StreamInfoError(f"Twitch user not found: {self.username}")
+        return users[0]["id"]
+
+    def game(self, name: str) -> tuple[str, str]:
+        games = request_json(
+            self.session, "GET", f"{TWITCH_API}/games",
+            params={"name": name},
+        ).get("data", [])
+        if not games:
+            raise StreamInfoError(f"Twitch category not found: {name!r}")
+        return games[0]["id"], games[0]["name"]
+
+    def update(
+        self,
+        title: str | None,
+        game: str | None,
+        tags: list[str] | None,
+        *,
+        dry_run: bool = False,
+    ) -> None:
+        body: dict[str, Any] = {}
+
+        if title is not None:
+            if not title.strip():
+                raise StreamInfoError("Twitch title cannot be empty.")
+            if len(title) > 140:
+                raise StreamInfoError("Twitch title must be at most 140 characters.")
+            body["title"] = title
+
+        if game is not None:
+            game_id, resolved_name = self.game(game)
+            body["game_id"] = game_id
+            LOG.info("Twitch category: %s", resolved_name)
+
+        if tags is not None:
+            if len(tags) > 10:
+                raise StreamInfoError("Twitch allows at most 10 tags.")
+            for tag in tags:
+                if not tag or len(tag) > 25:
+                    raise StreamInfoError("Each Twitch tag must contain 1–25 characters.")
+                if not re.fullmatch(r"[A-Za-z0-9_]+", tag):
+                    raise StreamInfoError(
+                        f"Invalid Twitch tag {tag!r}; use letters, numbers, and underscores."
+                    )
+            if len({tag.casefold() for tag in tags}) != len(tags):
+                raise StreamInfoError("Duplicate Twitch tags supplied.")
+            body["tags"] = tags
+
+        if not body:
+            LOG.info("No Twitch fields to update.")
+            return
+        if dry_run:
+            LOG.info("Dry run — Twitch fields: %s", ", ".join(body))
+            return
+
+        request_json(
+            self.session, "PATCH", f"{TWITCH_API}/channels",
+            params={"broadcaster_id": self.broadcaster_id()}, json=body,
+        )
+        LOG.info("Twitch updated: %s", ", ".join(body))
+
+
+# YouTube -----------------------------------------------------------------------
+
+class YouTube:
+    def __init__(self, config: dict[str, Any]):
+        self.configured_broadcast_id = config.get("broadcast_id")
+
+    def _service(self):
+        try:
+            from google.auth.transport.requests import Request
+            from google.oauth2.credentials import Credentials
+            from google_auth_oauthlib.flow import InstalledAppFlow
+            from googleapiclient.discovery import build
+            from googleapiclient.errors import HttpError
+        except ImportError as exc:
+            raise StreamInfoError(
+                "YouTube support needs google-auth, google-auth-oauthlib, and "
+                "google-api-python-client. Install them with pip."
+            ) from exc
+
+        credentials = None
+        try:
+            if YOUTUBE_TOKEN_PATH.exists():
+                credentials = Credentials.from_authorized_user_file(
+                    str(YOUTUBE_TOKEN_PATH), [YOUTUBE_API_SCOPE]
+                )
+
+            if not credentials or not credentials.valid:
+                if credentials and credentials.expired and credentials.refresh_token:
+                    credentials.refresh(Request())
+                else:
+                    if not YOUTUBE_CLIENT_PATH.exists():
+                        raise StreamInfoError(
+                            f"YouTube OAuth is not configured. Run: stream-info --setup"
+                        )
+                    flow = InstalledAppFlow.from_client_secrets_file(
+                        str(YOUTUBE_CLIENT_PATH), [YOUTUBE_API_SCOPE]
+                    )
+                    credentials = flow.run_local_server(port=0, open_browser=True)
+
+                CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+                YOUTUBE_TOKEN_PATH.write_text(credentials.to_json(), encoding="utf-8")
+                YOUTUBE_TOKEN_PATH.chmod(0o600)
+
+            return build("youtube", "v3", credentials=credentials), HttpError
+        except StreamInfoError:
+            raise
+        except Exception as exc:
+            raise StreamInfoError(f"YouTube authentication failed: {exc}") from exc
+
+    def _execute(self, request: Any, http_error: type[Exception]) -> dict[str, Any]:
+        try:
+            result = request.execute()
+        except http_error as exc:
+            status = getattr(getattr(exc, "resp", None), "status", "unknown")
+            # Avoid printing credentials; API error content is useful for debugging.
+            reason = str(exc)[:1000]
+            raise StreamInfoError(f"YouTube API error (HTTP {status}): {reason}") from exc
+        except Exception as exc:
+            raise StreamInfoError(f"YouTube request failed: {exc}") from exc
+        if not isinstance(result, dict):
+            raise StreamInfoError("Unexpected response from YouTube API.")
+        return result
+
+    def get_broadcast(
+        self, service: Any, http_error: type[Exception], requested_id: str | None
+    ) -> dict[str, Any]:
+        broadcast_id = requested_id or self.configured_broadcast_id
+        api = service.liveBroadcasts()
+
+        if broadcast_id:
+            result = self._execute(
+                api.list(part="id,snippet,status", id=broadcast_id), http_error
+            )
+            items = result.get("items", [])
+            if not items:
+                raise StreamInfoError(f"YouTube broadcast not found: {broadcast_id}")
+            return items[0]
+
+        # Prefer a live/active broadcast. Never guess if several are candidates.
+        for status in ("active", "upcoming"):
+            result = self._execute(
+                api.list(
+                    part="id,snippet,status",
+                    broadcastStatus=status,
+                    maxResults=50,
+                ),
+                http_error,
+            )
+            items = result.get("items", [])
+            if len(items) == 1:
+                return items[0]
+            if len(items) > 1:
+                ids = ", ".join(item["id"] for item in items[:10])
+                raise StreamInfoError(
+                    f"Multiple YouTube {status} broadcasts found. "
+                    f"Specify --youtube-broadcast-id. IDs: {ids}"
+                )
+        raise StreamInfoError("No active or upcoming YouTube broadcast found.")
+
+    def update(
+        self,
+        title: str | None,
+        description: str | None,
+        broadcast_id: str | None,
+        *,
+        dry_run: bool = False,
+    ) -> None:
+        if title is not None and not title.strip():
+            raise StreamInfoError("YouTube title cannot be empty.")
+        if title is None and description is None:
+            LOG.info("No YouTube fields to update.")
+            return
+
+        service, http_error = self._service()
+        broadcast = self.get_broadcast(service, http_error, broadcast_id)
+        existing = broadcast.get("snippet", {})
+
+        # Update requires a snippet resource; carry forward existing writable
+        # fields so a title/description change does not clear unrelated metadata.
+        snippet = {
+            key: existing[key]
+            for key in (
+                "title", "description", "scheduledStartTime",
+                "scheduledEndTime", "categoryId",
+            )
+            if key in existing
+        }
+        if title is not None:
+            snippet["title"] = title
+        if description is not None:
+            snippet["description"] = description
+
+        changed = [
+            name for name, value in (("title", title), ("description", description))
+            if value is not None
+        ]
+        if dry_run:
+            LOG.info(
+                "Dry run — YouTube broadcast %s fields: %s",
+                broadcast["id"], ", ".join(changed),
+            )
+            return
+
+        self._execute(
+            service.liveBroadcasts().update(
+                part="snippet",
+                body={"id": broadcast["id"], "snippet": snippet},
+            ),
+            http_error,
+        )
+        LOG.info(
+            "YouTube broadcast %s updated: %s",
+            broadcast["id"], ", ".join(changed),
+        )
+
+
+# CLI ---------------------------------------------------------------------------
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Update Twitch and YouTube Live metadata."
+    )
+    parser.add_argument("--setup", action="store_true", help="Set up OAuth credentials")
+    parser.add_argument("--title", help="Stream title on both platforms")
+    parser.add_argument("--game", help="Twitch category")
+    parser.add_argument(
+        "--tags", help="Comma-separated Twitch tags; use --tags '' to clear them"
+    )
+    parser.add_argument("--description", help="YouTube description")
+    parser.add_argument(
+        "--platform", choices=("all", "twitch", "youtube"), default="all"
+    )
+    parser.add_argument(
+        "--youtube-broadcast-id", help="Explicit YouTube broadcast ID"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true",
+        help="Resolve/validate requested fields without changing stream metadata",
+    )
+    args = parser.parse_args()
+
+    if args.setup:
+        if any(value is not None for value in (
+            args.title, args.game, args.tags, args.description
+        )):
+            parser.error("--setup cannot be combined with metadata options.")
+        return args
+
+    if all(value is None for value in (
+        args.title, args.game, args.tags, args.description
+    )):
+        parser.error("Specify at least one field to update, or use --setup.")
+
+    if args.platform == "twitch" and args.description is not None:
+        parser.error("--description requires --platform youtube or all.")
+    if args.platform == "youtube" and (
+        args.game is not None or args.tags is not None
+    ):
+        parser.error("--game and --tags require --platform twitch or all.")
+    if args.title is not None and not args.title.strip():
+        parser.error("--title cannot be empty.")
+    if args.tags is not None:
+        args.tags = (
+            [] if not args.tags.strip()
+            else [tag.strip() for tag in args.tags.split(",")]
+        )
+    return args
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    try:
+        args = parse_args()
+        if args.setup:
+            return cmd_setup()
+
+        config = load_config()
+        failures = 0
+
+        # Do not require credentials for a platform with no requested fields.
+        twitch_requested = (
+            args.platform in ("all", "twitch")
+            and any(value is not None for value in (args.title, args.game, args.tags))
+        )
+        youtube_requested = (
+            args.platform in ("all", "youtube")
+            and any(value is not None for value in (args.title, args.description))
+        )
+
+        if twitch_requested:
+            LOG.info("Twitch:")
+            try:
+                Twitch(config.get("twitch", {})).update(
+                    args.title, args.game, args.tags, dry_run=args.dry_run
+                )
+            except StreamInfoError as exc:
+                LOG.error("Twitch failed: %s", exc)
+                failures += 1
+
+        if youtube_requested:
+            LOG.info("YouTube:")
+            try:
+                YouTube(config.get("youtube", {})).update(
+                    args.title, args.description, args.youtube_broadcast_id,
+                    dry_run=args.dry_run,
+                )
+            except StreamInfoError as exc:
+                LOG.error("YouTube failed: %s", exc)
+                failures += 1
+
+        return 1 if failures else 0
+
+    except StreamInfoError as exc:
+        LOG.error("%s", exc)
+        return 1
+    except KeyboardInterrupt:
+        LOG.error("Cancelled.")
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())
