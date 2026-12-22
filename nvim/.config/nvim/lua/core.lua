@@ -21,18 +21,18 @@ vim.opt.compatible = false
 vim.opt.history = 1000
 
 -- Enable file type plugins
-vim.cmd('filetype plugin indent on')
+vim.cmd("filetype plugin indent on")
 
 -- Auto read files that were externally modified
 vim.opt.autoread = true
 
 -- Set text encoding
-vim.opt.encoding = 'utf8'
+vim.opt.encoding = "utf8"
 
 -- Saving options in session and view files causes more problems than it
 -- solves, so disable it.
-vim.opt.sessionoptions:remove('options')
-vim.opt.viewoptions:remove('options')
+vim.opt.sessionoptions:remove("options")
+vim.opt.viewoptions:remove("options")
 
 -- Enable the clipboard
 vim.opt.clipboard = "unnamedplus"
@@ -42,15 +42,16 @@ vim.opt.clipboard = "unnamedplus"
 -- -----------------------------------------------------------------------------
 
 -- Scrolling
-vim.opt.scrolloff=5
-vim.opt.sidescroll=1
-vim.opt.sidescrolloff=2
+vim.opt.scrolloff = 5
+vim.opt.sidescroll = 1
+vim.opt.sidescrolloff = 2
 
 -- Command Completion
 vim.opt.wildmenu = true
-vim.opt.wildmode="lastused:full"
-vim.opt.wildoptions={'pum', 'fuzzy'}
-vim.opt.wildignore = vim.opt.wildignore + {'*/venv/*', '*/.venv/*', '*/.git/*', '*/hg/*', '*/.svn/*', '*/__pycache__/*', '*/build/*'}
+vim.opt.wildmode = "lastused:full"
+vim.opt.wildoptions = { "pum", "fuzzy" }
+vim.opt.wildignore = vim.opt.wildignore
+  + { "*/venv/*", "*/.venv/*", "*/.git/*", "*/hg/*", "*/.svn/*", "*/__pycache__/*", "*/build/*" }
 
 -- Display cursor position
 vim.opt.ruler = true
@@ -65,10 +66,10 @@ vim.opt.cursorline = true
 vim.opt.hid = true
 
 -- Make sure backspace does the right thing
-vim.opt.backspace= {'indent', 'eol', 'start'}
+vim.opt.backspace = { "indent", "eol", "start" }
 
 -- Searching
-vim.opt.path = vim.opt.path + {'**'}
+vim.opt.path = vim.opt.path + { "**" }
 vim.opt.incsearch = true
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
@@ -98,17 +99,17 @@ vim.opt.foldcolumn = "1"
 vim.opt.mouse = "a"
 
 -- Display long lines
-vim.opt.display = 'truncate'
+vim.opt.display = "truncate"
 
 -- Show Whitespace
 -- https://stackoverflow.com/questions/1675688/make-vim-show-all-white-spaces-as-a-character
 vim.opt.listchars = {
-  eol = '¬',         -- End of line
-  tab = '▸ ',        -- Tab (requires two characters)
-  extends = '»',     -- Character shown when a line extends beyond the window
-  precedes = '«',    -- Character shown when a line precedes the window
-  trail = '·',       -- Trailing spaces
-  nbsp = '+',        -- Non-breaking spaces
+  eol = "¬", -- End of line
+  tab = "▸ ", -- Tab (requires two characters)
+  extends = "»", -- Character shown when a line extends beyond the window
+  precedes = "«", -- Character shown when a line precedes the window
+  trail = "·", -- Trailing spaces
+  nbsp = "+", -- Non-breaking spaces
 }
 vim.opt.list = true
 
@@ -117,7 +118,7 @@ vim.opt.splitbelow = true
 vim.opt.splitright = true
 
 -- Round floating windows
-vim.opt.winborder = 'rounded'
+vim.opt.winborder = "rounded"
 
 ------------------------------------------------------------------------------
 -- => Files, backups and undo
@@ -146,7 +147,7 @@ vim.opt.smartindent = true
 vim.opt.autoindent = true
 
 -- Text formatting
-vim.opt.formatoptions = vim.opt.formatoptions + {"j"}
+vim.opt.formatoptions = vim.opt.formatoptions + { "j" }
 
 -- ------------------------------------------------------------------------------
 -- => Completion
@@ -161,10 +162,10 @@ vim.opt.shortmess:append("filnxtToOFcI")
 -- vim.opt.complete.remove('i')
 
 --" Set completeopt to have a better completion experience
-vim.opt.completeopt= {'fuzzy', 'menu', 'menuone', 'noinsert', 'popup'}
+vim.opt.completeopt = { "fuzzy", "menu", "menuone", "noinsert", "popup" }
 
 -- Suffixes (gf)
-vim.opt.suffixesadd = {'.c', '.cpp', '.h', '.hpp', '.m', '.markdown', '.md', '.py'}
+vim.opt.suffixesadd = { ".c", ".cpp", ".h", ".hpp", ".m", ".markdown", ".md", ".py" }
 
 -- ------------------------------------------------------------------------------
 -- => Code folding

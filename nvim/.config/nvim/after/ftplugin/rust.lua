@@ -30,11 +30,11 @@ vim.opt_local.makeprg = "cargo build 2>&1"
 local rust_augroup = vim.api.nvim_create_augroup("RustGroup", { clear = true })
 
 vim.api.nvim_create_autocmd("BufWritePre", {
-   group = rust_augroup,
-   pattern = { "*.rs" },
-   callback = function()
-      if vim.fn.executable("rustfmt") == 1 then
-         vim.cmd("silent normal! gg?gqg?")
-      end
-   end,
+  group = rust_augroup,
+  pattern = { "*.rs" },
+  callback = function()
+    if vim.fn.executable("rustfmt") == 1 then
+      vim.cmd("silent normal! gg?gqg?")
+    end
+  end,
 })

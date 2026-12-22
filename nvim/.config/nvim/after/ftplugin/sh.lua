@@ -21,9 +21,9 @@ vim.opt_local.iskeyword:append("/,-")
 -- Make the script executable on save
 local sh_augroup = vim.api.nvim_create_augroup("ShellGroup", { clear = true })
 vim.api.nvim_create_autocmd("FileWritePost", {
-   group = sh_augroup,
-   pattern = { "*.sh", "*.bash" },
-   callback = function()
-      vim.fn.system({ "chmod", "+x", vim.fn.expand("%:p") })
-   end,
+  group = sh_augroup,
+  pattern = { "*.sh", "*.bash" },
+  callback = function()
+    vim.fn.system({ "chmod", "+x", vim.fn.expand("%:p") })
+  end,
 })

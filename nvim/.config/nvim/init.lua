@@ -7,16 +7,16 @@
 -- ============================================================================
 -- CONFIGURATION
 -- ============================================================================
-for _, module in ipairs {
-   "core",
-   "keybindings",
-   "theme",
-   "commands",
-   "lsp",
-   "pacman",
-} do
-   local ok, err = pcall(require, module)
-   if not ok then
-      vim.notify("Failed to load " .. module .. "\n\n" .. err, vim.log.levels.ERROR, { title = "Config" })
-   end
+for _, module in ipairs({
+  "core",
+  "keybindings",
+  "theme",
+  "commands",
+  "lsp",
+  "pacman",
+}) do
+  local ok, err = pcall(require, module)
+  if not ok then
+    vim.notify("Failed to load " .. module .. "\n\n" .. err, vim.log.levels.ERROR, { title = "Config" })
+  end
 end

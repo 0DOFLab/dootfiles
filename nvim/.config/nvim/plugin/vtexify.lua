@@ -8,4 +8,4 @@
 -- CONFIGURATION
 -- =============================================================================
 
-vim.g.tex_flavor = 'latex'
+vim.g.tex_flavor = "latex"

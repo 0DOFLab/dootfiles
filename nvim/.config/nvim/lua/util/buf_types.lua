@@ -2,57 +2,77 @@
 -- Programming Languages
 -- =============================================================================
 ProgBuf = {
-   -- C/C++
-  '*.c', '*.cpp',
-  '*.h', '*.hpp',
-  -- Rust 
-  '*.rs',
+  -- C/C++
+  "*.c",
+  "*.cpp",
+  "*.h",
+  "*.hpp",
+  -- Rust
+  "*.rs",
   -- Interpreted Languages
-  '*.lua', '*.vim',
-  '*.m', '.oct',
-  '*.py',
-  '*.sh',
+  "*.lua",
+  "*.vim",
+  "*.m",
+  ".oct",
+  "*.py",
+  "*.sh",
   -- Configuration and Serialization
-  '*.toml', '*.yml', '*.json',
+  "*.toml",
+  "*.yml",
+  "*.json",
   -- Build tools
-  'makefile', 'Makefile', '*.mk', '*.make',
-  'CmakeLists.txt',
+  "makefile",
+  "Makefile",
+  "*.mk",
+  "*.make",
+  "CmakeLists.txt",
 }
 
 ProgFileType = {
-   -- C/C++
-   'c', 'cpp',
-   -- Build tools
-   'cmake', 'make',
-   -- Rust
-   'rust',
-   -- Configuration and Serialization
-   'toml', 'yaml', 'json',
-   -- Interpreted Languages
-   'vim', 'lua', 'sh', 'zsh',
-   'java', 'python',
-   -- HTML
-   'css','html','javascript','xml'
+  -- C/C++
+  "c",
+  "cpp",
+  -- Build tools
+  "cmake",
+  "make",
+  -- Rust
+  "rust",
+  -- Configuration and Serialization
+  "toml",
+  "yaml",
+  "json",
+  -- Interpreted Languages
+  "vim",
+  "lua",
+  "sh",
+  "zsh",
+  "java",
+  "python",
+  -- HTML
+  "css",
+  "html",
+  "javascript",
+  "xml",
 }
 
 -- =============================================================================
 -- PlantUML
 -- =============================================================================
-UmlBuf = {"*.pml"}
-UmlFileType = {'promela'}
+UmlBuf = { "*.pml" }
+UmlFileType = { "promela" }
 
 -- =============================================================================
 -- Markup/Writing Languages
 -- =============================================================================
 DocBuf = {
-  '*.md',
-  '*.tex',
-  '*.txt',
+  "*.md",
+  "*.tex",
+  "*.txt",
 }
 
-DocFileType= {
-   'markdown',
-   'tex'
+DocFileType = {
+  "markdown",
+  "tex",
 }
 
 -- =============================================================================
