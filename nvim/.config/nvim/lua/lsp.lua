@@ -4,9 +4,25 @@
 -- ┗━╸┗━┛╹
 -- =============================================================================
 
+require("util.functions")
+local lua_cfg = require("util.lsp_servers")
+
+-- -----------------------------------------------------------------------------
+-- Logging
+-- -----------------------------------------------------------------------------
+
+-- vim.lsp.log.set_level("error")
+-- Cap LSP log at 10 MB on startup
+local log_file = vim.lsp.log.get_filename()
+local stat = vim.uv.fs_stat(log_file)
+if stat and stat.size > 10 * 1024 * 1024 then
+   vim.uv.fs_unlink(log_file)
+end
+
 -- -----------------------------------------------------------------------------
 -- Base Configuration
 -- -----------------------------------------------------------------------------
+
 vim.lsp.config('*', {
    root_markers = { '.git' },
 
@@ -18,27 +34,9 @@ vim.lsp.config('*', {
 })
 
 -- -----------------------------------------------------------------------------
--- Load Language Configurations
--- -----------------------------------------------------------------------------
-local languages = {
-   'cc',
-   'python',
-   'lua',
-   'bash',
-   'tex',
-}
-
-for _, name in ipairs(languages) do
-   local ok, config = pcall(require, 'lsp.' .. name)
-   if ok then
-      vim.lsp.config(name, config)
-   end
-end
-
--- -----------------------------------------------------------------------------
 -- Enable Servers
 -- -----------------------------------------------------------------------------
-vim.lsp.enable(languages)
+vim.lsp.enable(vim.tbl_keys(lua_cfg.LSP_SERVER_TBL))
 
 -- -----------------------------------------------------------------------------
 -- Diagnostics

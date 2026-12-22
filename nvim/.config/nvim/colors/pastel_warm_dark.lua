@@ -186,6 +186,83 @@ set("GitSignsChange",            { fg = P.soft_amber })
 set("GitSignsDelete",            { fg = P.strawberry_pastel })
 
 -- ============================
+-- STATUS LINE & UI
+-- ============================
+
+set("StatusLine",        { fg = P.fg, bg = P.bg })
+set("StatusLineNC",      { fg = P.sage_comment, bg = P.bg })
+set("StatusLineTerm",    { fg = P.fg, bg = P.bg })
+set("StatusLineTermNC",  { fg = P.sage_comment, bg = P.bg })
+
+set("Title",             { fg = P.peach_cream, bold = true })
+set("WildMenu",          { fg = P.bg, bg = P.powder_blue })
+set("CursorColumn",      { bg = P.line_highlight })
+set("ColorColumn",       { bg = P.line_highlight })
+
+set("ErrorMsg",          { fg = P.strawberry_pastel, bold = true })
+set("WarningMsg",        { fg = P.lemon_chiffon })
+set("Question",          { fg = P.pastel_mint })
+set("ModeMsg",           { fg = P.pastel_mint })
+set("SpecialKey",        { fg = P.sage_comment })
+set("NonText",           { fg = P.sage_comment })
+set("EndOfBuffer",       { fg = P.bg })
+
+-- ============================
+-- SPELL
+-- ============================
+
+set("SpellBad",          { sp = P.strawberry_pastel, undercurl = true })
+set("SpellCap",          { sp = P.powder_blue, undercurl = true })
+set("SpellLocal",        { sp = P.soft_amber, undercurl = true })
+set("SpellRare",         { sp = P.periwinkle, undercurl = true })
+
+-- ============================
+-- PUMPLEN (completion menu)
+-- ============================
+
+set("Pmenu",             { fg = P.fg, bg = P.line_highlight })
+set("PmenuSel",          { fg = P.fg, bg = P.selection })
+set("PmenuSbar",         { bg = P.line_highlight })
+set("PmenuThumb",        { bg = P.selection })
+
+-- ============================
+-- TAB LINE
+-- ============================
+
+set("TabLine",           { fg = P.sage_comment, bg = P.bg })
+set("TabLineSel",        { fg = P.peach_cream, bold = true })
+set("TabLineFill",       { fg = P.bg, bg = P.bg })
+
+-- ============================
+-- SEARCH & VISUAL
+-- ============================
+
+set("Search",            { bg = P.selection })
+set("IncSearch",         { bg = P.match_selection })
+set("VisualNOS",         { bg = P.selection })
+
+-- ============================
+-- DIFF
+-- ============================
+
+set("DiffAdd",           { bg = "#2d4a3e" })
+set("DiffChange",        { bg = "#4a3d2d" })
+set("DiffDelete",        { bg = "#4a2d2d" })
+set("DiffText",          { bg = "#3d3d4a" })
+
+-- ============================
+-- MISC
+-- ============================
+
+set("Conceal",           { fg = P.sage_comment, bg = P.bg })
+set("Whitespace",        { fg = P.sage_comment })
+set("NormalFloat",       { fg = P.fg, bg = P.bg })
+set("FloatBorder",       { fg = P.muted_lavender, bg = P.bg })
+set("NormalNC",          { fg = P.sage_comment, bg = P.bg })
+set("CursorIM",          { fg = P.bg, bg = P.caret })
+set("Term",              { fg = P.fg, bg = P.bg })
+
+-- ============================
 -- FINAL REGISTRATION
 -- ============================
 

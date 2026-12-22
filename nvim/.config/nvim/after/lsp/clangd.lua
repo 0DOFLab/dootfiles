@@ -1,22 +1,25 @@
--- =============================================================================
+-- ============================================================================
 -- ┏━╸ ╻┏━╸ ╻  ╻
 -- ┃  ┏┛┃  ╺╋╸╺╋╸
 -- ┗━╸╹ ┗━╸ ╹  ╹
 -- =============================================================================
+local servers = require("util.lsp_servers").LSP_SERVER_TBL
 
 return {
    cmd = {
-      "clangd",
-      "--compile-commands-dir=./build",
+      servers.clangd,
       "--background-index",
       "--clang-tidy",
       "--header-insertion=iwyu",
       "--completion-style=detailed",
       "--function-arg-placeholders",
-      "--fallback-style=llvm",
-      -- "--fallback-style=mozilla",
+      "--pch-storage=memory",
+      "--log=error",
    },
-   filetypes = {'c', 'cpp'},
-   root_markers = { ".git", "Makefile", "CMakeLists.txt" },
+   filetypes = { "c", "cpp" },
+   root_markers = { "compile_commands.json", ".clangd", "CMakeLists.txt", "Makefile", ".git" },
    workspace_required = true,
+   init_options = {
+      fallbackFlags = { "-std=c++17" },
+   },
 }

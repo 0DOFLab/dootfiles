@@ -9,12 +9,14 @@
 -- ============================================================================
 for _, module in ipairs {
    "core",
+   "keybindings",
    "theme",
    "commands",
-   "keybindings",
-   "pacman",
    "lsp",
+   "pacman",
 } do
-   local ok, fault = pcall(require, module)
-   if not ok then vim.api.nvim_err_writeln("Failed to load " .. module .. "\n\n" .. fault) end
+   local ok, err = pcall(require, module)
+   if not ok then
+      vim.notify("Failed to load " .. module .. "\n\n" .. err, vim.log.levels.ERROR, { title = "Config" })
+   end
 end

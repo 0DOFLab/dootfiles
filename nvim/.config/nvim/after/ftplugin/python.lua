@@ -4,70 +4,49 @@
 -- ╹   ╹  ╹ ╹ ╹┗━┛╹ ╹
 -- =============================================================================
 
-require("util.functions")
-
 -- =============================================================================
 -- Functions
 -- =============================================================================
 
 --------------------------------------------------------------------------------
--- Automatically format python buffer
-function PythonFormatBuffer()
-  local pyproject = vim.fn.findfile("pyproject.toml", ".;")
+--- Automatically format python buffer if [tool.black] is configured in pyproject.toml
+local function python_format_buffer()
+   local pyproject = vim.fn.findfile("pyproject.toml", vim.fn.expand("%:p:h") .. ";")
+   if pyproject == "" then return end
 
-  if pyproject == "" then
-    return
-  end
-
-  local lines = vim.fn.readfile(pyproject)
-  local has_black = false
-
-  for _, line in ipairs(lines) do
-    if line:match("%[tool%.black%]") then
-      has_black = true
-      break
-    end
-  end
-
-  if not has_black then
-    return
-  end
-
-  local file = vim.fn.expand("%:p")
-  local cursor_pos = vim.api.nvim_win_get_cursor(0)
-
-  vim.system({ "black", "-q", file }, { text = true }, function(result)
-    if result.code == 0 then
-      vim.schedule(function()
-        vim.cmd("checktime") -- reload only if file changed
-        vim.api.nvim_win_set_cursor(0, cursor_pos)
-      end)
-    else
-      vim.schedule(function()
-        vim.notify("Black formatting failed", vim.log.levels.ERROR)
-      end)
-    end
-  end)
+   local lines = vim.fn.readfile(pyproject)
+   for _, line in ipairs(lines) do
+      if line:match("%[tool%.black%]") then
+         local file = vim.fn.expand("%:p")
+         local cursor_pos = vim.api.nvim_win_get_cursor(0)
+         vim.system({ "black", "-q", file }, { text = true }, function(result)
+            if result.code == 0 then
+               vim.schedule(function()
+                  vim.cmd("checktime")
+                  vim.api.nvim_win_set_cursor(0, cursor_pos)
+               end)
+            end
+         end)
+         return
+      end
+   end
 end
 
 --------------------------------------------------------------------------------
--- Manually format Python buffer
+--- Manually format Python buffer
 local function format_with_black()
    local file = vim.api.nvim_buf_get_name(0)
-
    if file == "" then
       vim.notify("[Black] No file to format", vim.log.levels.WARN)
       return
    end
-
    if vim.bo.modified then
-      vim.cmd.write()
+      vim.cmd("write")
    end
-
    vim.system({ "black", file }, { text = true }, function(result)
       vim.schedule(function()
          if result.code == 0 then
-            vim.cmd("edit!")
+            vim.cmd("checktime")
             vim.notify("[Black] Formatting complete")
          else
             vim.notify("[Black] " .. (result.stderr or "Failed"), vim.log.levels.ERROR)
@@ -80,35 +59,26 @@ end
 -- Configuration
 -- =============================================================================
 
--- Text wrapping
 vim.opt_local.wrap = false
+vim.opt_local.colorcolumn = { 79, 99 }
 
--- Set vertical column
--- vim.opt_local.colorcolumn = "90"
-vim.opt_local.colorcolumn = {79, 99}
-
--- Indentation
 vim.opt_local.autoindent = true
 vim.opt_local.smartindent = true
-
 vim.opt_local.expandtab = true
 vim.opt_local.softtabstop = 4
 vim.opt_local.shiftwidth = 4
 
--- Code folding
-vim.opt.foldmethod = "expr" -- Use expression for folding
-vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()" -- Use treesitter for folding
-vim.opt.foldlevel = 99 -- Start with all folds open
+vim.opt_local.foldmethod = "expr"
+vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.opt_local.foldlevel = 99
 
-
--- Configure 'black'
-vim.opt_local.formatprg = "black - -q 2>/dev/null"
+vim.opt_local.iskeyword:append(":")
 
 -- =============================================================================
 -- Commands
 -- =============================================================================
 
-vim.api.nvim_create_user_command("Black", format_with_black, {})
+vim.api.nvim_create_user_command("Black", format_with_black, { desc = "Format with Black" })
 vim.keymap.set("n", "<leader>Fb", format_with_black, { desc = "Format with Black" })
 
 -- =============================================================================
@@ -116,8 +86,8 @@ vim.keymap.set("n", "<leader>Fb", format_with_black, { desc = "Format with Black
 -- =============================================================================
 
 local python_augroup = vim.api.nvim_create_augroup("PythonGroup", { clear = true })
-vim.api.nvim_create_autocmd({ "BufWritePost" }, {
+vim.api.nvim_create_autocmd("BufWritePost", {
    group = python_augroup,
    pattern = { "*.py" },
-   callback = PythonFormatBuffer,
-})
+   callback = python_format_buffer,
+})   

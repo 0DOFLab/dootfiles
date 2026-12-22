@@ -21,7 +21,7 @@ vim.opt.compatible = false
 vim.opt.history = 1000
 
 -- Enable file type plugins
-vim.api.nvim_command('filetype plugin indent on')
+vim.cmd('filetype plugin indent on')
 
 -- Auto read files that were externally modified
 vim.opt.autoread = true
@@ -29,16 +29,13 @@ vim.opt.autoread = true
 -- Set text encoding
 vim.opt.encoding = 'utf8'
 
--- Leader Key
---" Clear space of any mapping
-vim.keymap.set('n', '<SPACE>', '<Nop>')
-vim.g.mapleader      = " "
-vim.b.maplocalleader = " "
-
 -- Saving options in session and view files causes more problems than it
 -- solves, so disable it.
 vim.opt.sessionoptions:remove('options')
 vim.opt.viewoptions:remove('options')
+
+-- Enable the clipboard
+vim.opt.clipboard = "unnamedplus"
 
 -- -----------------------------------------------------------------------------
 -- => VIM user interface
@@ -51,14 +48,15 @@ vim.opt.sidescrolloff=2
 
 -- Command Completion
 vim.opt.wildmenu = true
-vim.opt.wildignore={'*.o', '*~', '*.pyc'}
-
 vim.opt.wildmode="lastused:full"
 vim.opt.wildoptions={'pum', 'fuzzy'}
 vim.opt.wildignore = vim.opt.wildignore + {'*/venv/*', '*/.venv/*', '*/.git/*', '*/hg/*', '*/.svn/*', '*/__pycache__/*', '*/build/*'}
 
 -- Display cursor position
 vim.opt.ruler = true
+
+-- Reserve space for the git sign column (prevents flashing)
+vim.opt.signcolumn = "yes"
 
 -- Cursor line
 vim.opt.cursorline = true
@@ -75,9 +73,6 @@ vim.opt.incsearch = true
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
 vim.opt.hlsearch = false
-
--- Lazy Redraw -- don't try to redraw when executing a macro
-vim.opt.lazyredraw = true
 
 -- Highlight connecting brackets
 vim.opt.showmatch = true
@@ -100,7 +95,7 @@ vim.opt.colorcolumn = "81"
 vim.opt.foldcolumn = "1"
 
 -- Enable Mouse support
-vim.opt.mouse = "nvi"
+vim.opt.mouse = "a"
 
 -- Display long lines
 vim.opt.display = 'truncate'
@@ -122,7 +117,7 @@ vim.opt.splitbelow = true
 vim.opt.splitright = true
 
 -- Round floating windows
-vim.opt.winborder = 'double'
+vim.opt.winborder = 'rounded'
 
 ------------------------------------------------------------------------------
 -- => Files, backups and undo
@@ -150,22 +145,16 @@ vim.opt.wrap = true
 vim.opt.smartindent = true
 vim.opt.autoindent = true
 
+-- Text formatting
+vim.opt.formatoptions = vim.opt.formatoptions + {"j"}
+
 -- ------------------------------------------------------------------------------
 -- => Completion
 -- ------------------------------------------------------------------------------
 
--- Completion
-vim.opt.omnifunc = "syntaxcomplete#Complete"
-
--- Enable the clipboard
-vim.opt.clipboard = "unnamedplus"
-
--- Commenting
-vim.opt.formatoptions = vim.opt.formatoptions + {"j"}
-
 -- Completion Menu
 --" Avoid showing message extra message when using completion
-vim.opt.shortmess = "filnxtToOFcI"
+vim.opt.shortmess:append("filnxtToOFcI")
 
 -- Completion
 -- - -i: Disable completing keywords in include files. This can be really slow

@@ -59,4 +59,4 @@ export OLLAMA_HOST=http://chungo:11434
 [ command -v tea &>/dev/null ] && source <(tea completion zsh)
 
 # Execute X if it is not running
-[ ! -z $(command -v startx) ] && startx ${XINITRC}
+# [ ! -z $(command -v startx) ] && startx ${XINITRC}

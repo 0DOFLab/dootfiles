@@ -6,10 +6,10 @@ require("util.functions")
 -- =============================================================================
 
 -- Trim White space
-vim.api.nvim_create_user_command('Trim', whitespace_trim, {})
+vim.api.nvim_create_user_command('W', whitespace_trim, { desc = "Trim whitespace and save" })
 
 -- Edit Neovim Configuration
-vim.api.nvim_create_user_command('Vimrc', "edit $MYVIMRC", {})
+vim.api.nvim_create_user_command('Vimrc', "edit $MYVIMRC", { desc = "Open VIMRC file" })
 
 -- =============================================================================
 -- Auto Commands
@@ -19,29 +19,24 @@ vim.api.nvim_create_user_command('Vimrc', "edit $MYVIMRC", {})
 -- Auto save when leaving a buffer
 -- -----------------------------------------------------------------------------
 vim.api.nvim_create_autocmd("BufLeave", {
-   pattern = { "*" },
    callback = function()
-      vim.cmd("wall")
-   end
+      if vim.bo.buftype == "" and vim.fn.bufname() ~= "" then
+         vim.cmd("silent! wall")
+      end
+   end,
 })
 
 -- -----------------------------------------------------------------------------
--- Cursorline
+-- Cursor Line
 -- -----------------------------------------------------------------------------
 local cursor_line_augroup = vim.api.nvim_create_augroup("CursorLine", { clear = true })
-vim.api.nvim_create_autocmd({"InsertLeave", "WinEnter"}, {
+vim.api.nvim_create_autocmd("InsertEnter", {
    group = cursor_line_augroup,
-   pattern = {"*"},
-   callback = function()
-      vim.opt_local.cursorline = true
-   end
+   callback = function() vim.opt_local.cursorline = false end,
 })
-vim.api.nvim_create_autocmd({"InsertEnter", "WinLeave"}, {
+vim.api.nvim_create_autocmd("InsertLeave", {
    group = cursor_line_augroup,
-   pattern = {"*"},
-   callback = function()
-      vim.opt_local.cursorline = false
-   end
+   callback = function() vim.opt_local.cursorline = true end,
 })
 
 -- -----------------------------------------------------------------------------
@@ -57,24 +52,36 @@ vim.api.nvim_create_autocmd({"BufEnter", "FocusGained", "InsertLeave"}, {
 -- -----------------------------------------------------------------------------
 -- Line Numbers
 -- -----------------------------------------------------------------------------
-vim.api.nvim_create_autocmd({"UIEnter", "InsertLeave"}, {
-   pattern = {'*'},
+local line_numbers_augroup = vim.api.nvim_create_augroup("LineNumbers", { clear = true })
+
+vim.api.nvim_create_autocmd("BufEnter", {
+   group = line_numbers_augroup,
    callback = function()
       if lhas(ProgFileType, vim.bo.filetype) then
          vim.opt_local.number = true
          vim.opt_local.relativenumber = true
       end
-   end
+   end,
 })
-vim.api.nvim_create_autocmd({"InsertEnter"}, {
-   pattern = {'*'},
+
+vim.api.nvim_create_autocmd("InsertEnter", {
+   group = line_numbers_augroup,
    callback = function()
-      print(vim.bo.filetype)
       if lhas(ProgFileType, vim.bo.filetype) then
          vim.opt_local.number = true
          vim.opt_local.relativenumber = false
       end
-   end
+   end,
+})
+
+vim.api.nvim_create_autocmd("InsertLeave", {
+   group = line_numbers_augroup,
+   callback = function()
+      if lhas(ProgFileType, vim.bo.filetype) then
+         vim.opt_local.number = true
+         vim.opt_local.relativenumber = true
+      end
+   end,
 })
 
 -- -----------------------------------------------------------------------------
