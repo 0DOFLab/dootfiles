@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# ~/.local/bin/ncpass
 set -euo pipefail
+
+source "$HOME/.config/ncpass/config"
 
 NC_URL="${NEXTCLOUD_URL:?Set NEXTCLOUD_URL}"
 NC_USER="${NEXTCLOUD_USER:?Set NEXTCLOUD_USER}"

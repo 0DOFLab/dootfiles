@@ -7,17 +7,29 @@
 --"=============================================================================
 -- Configuration
 --"=============================================================================
-vim.opt_local.number = false -- Disable line numbers
-vim.opt_local.relativenumber = false -- Disable line numbers
 
-vim.g.netrw_keepdir = 0 -- Sync PWD with browsing directory
+vim.opt_local.number = false
+vim.opt_local.relativenumber = false
+vim.opt_local.colorcolumn = ""
+vim.opt_local.signcolumn = "no"
+vim.opt_local.spell = false
+vim.opt_local.cursorline = true
 
--- Highlight marked files
+--"=============================================================================
+-- Appearance
+--"=============================================================================
+
 vim.api.nvim_set_hl(0, "netrwMarkFile", { link = "Search" })
 
 --"=============================================================================
 -- Keybindings
 --"=============================================================================
 
-vim.keymap.set("n", "<C-r>", "<C-l>", { buffer = true, desc = "Refresh directory listing" })
-vim.keymap.set("n", "<C-l>", "<C-w>l", { buffer = true, desc = "Window right" })
+local map = function(lhs, rhs, desc)
+  vim.keymap.set("n", lhs, rhs, { buffer = true, silent = true, desc = desc })
+end
+
+map("<C-r>", "<C-l>", "Refresh directory listing")
+map("<C-l>", "<C-w>l", "Focus file window")
+map("<Esc>", "<Cmd>close<CR>", "Close sidebar")
+map("-", "-", "Mark / unmark file")
