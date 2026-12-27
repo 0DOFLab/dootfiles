@@ -1,2 +1,2 @@
 #!/bin/sh
-xrandr --output DisplayPort-0 --mode 1920x1080 --pos 3640x0 --rotate left --output DisplayPort-1 --mode 1920x1080 --pos 0x0 --rotate right --output HDMI-A-0 --primary --mode 2560x1440 --rate 143.97 --pos 1080x149 --rotate normal
+xrandr --output DisplayPort-0 --mode 1920x1080 --pos 6000x159 --rotate left --output DisplayPort-1 --mode 3440x1440 --pos 0x473 --rotate normal --output HDMI-A-0 --primary --mode 2560x1440 --rate 143.97 --pos 3440x473 --rotate normal
