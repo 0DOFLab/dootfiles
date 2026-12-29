@@ -4,6 +4,8 @@
 -- ╹ ╹┗━╸ ╹ ┗━┛╹╹ ╹╺┻┛╹╹ ╹┗━┛┗━┛
 -- =============================================================================
 
+require("util.buf_types")
+
 -- =============================================================================
 -- Normal Keybindings
 -- =============================================================================
@@ -27,14 +29,15 @@ end, { desc = "Copy entire buffer" })
 local spell_augroup = vim.api.nvim_create_augroup("SpellGroup", { clear = true })
 vim.api.nvim_create_autocmd("FileType", {
   group = spell_augroup,
-  pattern = DocBuf,
+  pattern = DocFileType,
   callback = function(args)
     vim.keymap.set("n", "<leader><leader>", "ms[s1z=`s", { buffer = args.buf, noremap = true, silent = true })
   end,
 })
+
 vim.api.nvim_create_autocmd("FileType", {
   group = spell_augroup,
-  pattern = UmlBuf,
+  pattern = UmlFileType,
   callback = function(args)
     vim.keymap.set(
       "n",

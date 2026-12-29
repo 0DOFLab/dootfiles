@@ -59,7 +59,7 @@ ProgFileType = {
 -- PlantUML
 -- =============================================================================
 UmlBuf = { "*.pml" }
-UmlFileType = { "promela" }
+UmlFileType = { "plantuml" }
 
 -- =============================================================================
 -- Markup/Writing Languages
