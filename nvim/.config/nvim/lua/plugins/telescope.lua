@@ -55,6 +55,8 @@ return {
 
     require("telescope").setup({
       pickers = {
+        find_files = { hidden = true },
+        oldfiles = { hidden = true },
         colorscheme = { enable_preview = true },
       },
       defaults = {
