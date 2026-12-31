@@ -1,11 +1,12 @@
 -- =============================================================================
 -- Programming Languages
 -- =============================================================================
+
 ProgBuf = {
   -- C/C++
   "*.c",
-  "*.cpp",
   "*.h",
+  "*.cpp",
   "*.hpp",
   -- Rust
   "*.rs",
@@ -13,19 +14,30 @@ ProgBuf = {
   "*.lua",
   "*.vim",
   "*.m",
-  ".oct",
+  "*.oct",
   "*.py",
   "*.sh",
+  "*.zsh",
+  "*.java",
+  -- Web
+  "*.css",
+  "*.html",
+  "*.js",
+  "*.jsx",
+  "*.ts",
+  "*.tsx",
+  "*.xml",
   -- Configuration and Serialization
   "*.toml",
   "*.yml",
+  "*.yaml",
   "*.json",
   -- Build tools
   "makefile",
   "Makefile",
   "*.mk",
   "*.make",
-  "CmakeLists.txt",
+  "CMakeLists.txt",
 }
 
 ProgFileType = {
@@ -48,22 +60,25 @@ ProgFileType = {
   "zsh",
   "java",
   "python",
-  -- HTML
+  -- Web
   "css",
   "html",
   "javascript",
+  "typescript",
   "xml",
 }
 
 -- =============================================================================
 -- PlantUML
 -- =============================================================================
-UmlBuf = { "*.pml" }
+
+UmlBuf = { "*.puml" }
 UmlFileType = { "plantuml" }
 
 -- =============================================================================
 -- Markup/Writing Languages
 -- =============================================================================
+
 DocBuf = {
   "*.md",
   "*.tex",
@@ -78,4 +93,6 @@ DocFileType = {
 -- =============================================================================
 -- Combined
 -- =============================================================================
-AllFileType = vim.tbl_extend("keep", ProgFileType, DocFileType)
+
+AllBuf = vim.tbl_extend("keep", ProgBuf, UmlBuf, DocBuf)
+AllFileType = vim.tbl_extend("keep", ProgFileType, UmlFileType, DocFileType)

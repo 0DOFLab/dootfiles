@@ -61,5 +61,14 @@ export OLLAMA_HOST=http://chungo:11434
 # Gitea / Github / Gitlab CLI tool completion
 [ command -v tea &>/dev/null ] && source <(tea completion zsh)
 
-# Execute X if it is not running
-[ ! -z $(command -v startx) ] && startx ${XINITRC}
+# Launch X on the primary VT if on a real console (not WSL, SSH, container, or tmux)
+if [[ -o interactive ]] \
+   && -z $DISPLAY \
+   && -z $SSH_CONNECTION \
+   && -z $TMUX \
+   && [ "${XDG_VTNR:-0}" -eq 1 ] \
+   && [ ! -f /.dockerenv ] \
+   && ! grep -qi 'microsoft\|wsl' /proc/version 2>/dev/null
+then
+  [ ! -z "$(command -v startx)" ] && startx ${XINITRC}
+fi
