@@ -61,14 +61,19 @@ export OLLAMA_HOST=http://chungo:11434
 # Gitea / Github / Gitlab CLI tool completion
 [ command -v tea &>/dev/null ] && source <(tea completion zsh)
 
-# Launch X on the primary VT if on a real console (not WSL, SSH, container, or tmux)
-if [[ -o interactive ]] \
-   && -z $DISPLAY \
-   && -z $SSH_CONNECTION \
-   && -z $TMUX \
-   && [ "${XDG_VTNR:-0}" -eq 1 ] \
-   && [ ! -f /.dockerenv ] \
-   && ! grep -qi 'microsoft\|wsl' /proc/version 2>/dev/null
+# ~/.zprofile  (or keep it in .zshenv if your login shell is zsh)
+
+# Only run on the primary VT, when no X session exists, and not inside SSH, tmux, or containers.
+if [[ -o interactive ]] &&
+   [ -z "$DISPLAY" ] &&
+   [ -z "$SSH_CONNECTION" ] &&
+   [ -z "$TMUX" ] &&
+   [ "${XDG_VTNR:-0}" -eq 1 ] &&
+   [ ! -f /.dockerenv ] &&
+   ! grep -qi 'microsoft\|wsl' /proc/version 2>/dev/null
 then
-  [ ! -z "$(command -v startx)" ] && startx ${XINITRC}
+  # If startx is available, replace the shell with X.
+  if [ -x "$(command -v startx)" ]; then
+    exec startx "$XINITRC"
+  fi
 fi
